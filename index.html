@@ -13,9 +13,9 @@
 <link rel="icon" href="icon.png">
 <link rel="apple-touch-icon" href="icon.png">
 <style>
-:root{--bg:#f2f5f3;--card:#fff;--ink:#17231e;--muted:#617069;--line:#dbe3df;--accent:#146c52;--on:#fff;--soft:#e2efe9;--warn:#a85a00;--bad:#b3261e;color-scheme:light}
-@media (prefers-color-scheme:dark){:root:not([data-theme="light"]){--bg:#101714;--card:#18221e;--ink:#e9f0ec;--muted:#98a8a0;--line:#2b3833;--accent:#6fd0ae;--on:#06231a;--soft:#1f332c;--warn:#f0b35c;--bad:#ff8f86;color-scheme:dark}}
-:root[data-theme="dark"]{--bg:#101714;--card:#18221e;--ink:#e9f0ec;--muted:#98a8a0;--line:#2b3833;--accent:#6fd0ae;--on:#06231a;--soft:#1f332c;--warn:#f0b35c;--bad:#ff8f86;color-scheme:dark}
+:root{--bg:#f2f5f3;--card:#fff;--ink:#17231e;--muted:#617069;--line:#dbe3df;--accent:#146c52;--on:#fff;--soft:#e2efe9;--warn:#a85a00;--bad:#b3261e;--h-sale:#e3f5e6;--h-sale-l:#bfe3c6;--h-off:#fdeaea;--h-off-l:#f3c9c8;--h-in:#e4f1fc;--h-in-l:#bfdcf3;color-scheme:light}
+@media (prefers-color-scheme:dark){:root:not([data-theme="light"]){--bg:#101714;--card:#18221e;--ink:#e9f0ec;--muted:#98a8a0;--line:#2b3833;--accent:#6fd0ae;--on:#06231a;--soft:#1f332c;--warn:#f0b35c;--bad:#ff8f86;--h-sale:#16301f;--h-sale-l:#28523a;--h-off:#381d1d;--h-off-l:#613232;--h-in:#152b3d;--h-in-l:#284c69;color-scheme:dark}}
+:root[data-theme="dark"]{--bg:#101714;--card:#18221e;--ink:#e9f0ec;--muted:#98a8a0;--line:#2b3833;--accent:#6fd0ae;--on:#06231a;--soft:#1f332c;--warn:#f0b35c;--bad:#ff8f86;--h-sale:#16301f;--h-sale-l:#28523a;--h-off:#381d1d;--h-off-l:#613232;--h-in:#152b3d;--h-in-l:#284c69;color-scheme:dark}
 *{box-sizing:border-box}
 body{margin:0;background:var(--bg);color:var(--ink);font:16px/1.4 system-ui,sans-serif}
 main{max-width:760px;margin:0 auto;padding:calc(16px + env(safe-area-inset-top)) 16px calc(96px + env(safe-area-inset-bottom))}
@@ -45,6 +45,17 @@ nav button{flex:1;max-width:200px;border:0;background:none;color:var(--muted)}
 nav button[aria-current="page"]{color:var(--accent);font-weight:700;background:var(--soft)}
 .tiles{display:grid;grid-template-columns:repeat(auto-fit,minmax(150px,1fr));gap:8px}
 .tiles b{display:block;font-size:22px;font-variant-numeric:tabular-nums}
+.h-sale{background:var(--h-sale);border-color:var(--h-sale-l)}.h-off{background:var(--h-off);border-color:var(--h-off-l)}.h-in{background:var(--h-in);border-color:var(--h-in-l)}
+.seg button.h-sale[aria-pressed="true"],.seg button.h-off[aria-pressed="true"],.seg button.h-in[aria-pressed="true"]{background:var(--soft);border-color:var(--accent)}
+.card .sub{color:var(--muted)}[class*="card row h-"] .sub{color:var(--ink);opacity:.75}
+.pick{max-height:300px;overflow-y:auto;border:1px solid var(--line);border-radius:10px;margin-top:8px}
+.pick button{display:flex;gap:10px;width:100%;text-align:left;border:0;border-bottom:1px solid var(--line);border-radius:0;align-items:center}
+.pick button:last-child{border-bottom:0}.pick p{margin:12px}
+.calb{width:100%;margin-bottom:12px}.calb[aria-pressed="true"]{background:var(--soft);border-color:var(--accent);font-weight:600}
+.cal{max-width:420px;margin:0 auto 12px}.cal .days{display:grid;grid-template-columns:repeat(7,1fr);gap:4px 0;text-align:center}
+.cal .days button{border:0;padding:0;border-radius:0;background:none;font-variant-numeric:tabular-nums}
+.cal .days button.in{background:var(--soft)}.cal .days button.end{background:var(--accent);color:var(--on);font-weight:700;border-radius:10px}
+.cal .days button.today{text-decoration:underline;text-underline-offset:4px}
 .note{border-color:var(--warn)}.stop{border-color:var(--bad)}
 .scroll{overflow-x:auto}table{width:100%;border-collapse:collapse;font-size:14px;font-variant-numeric:tabular-nums}
 td,th{padding:8px 6px;border-bottom:1px solid var(--line);text-align:right}td:first-child,th:first-child{text-align:left}
@@ -71,7 +82,7 @@ var $=function(i){return document.getElementById(i)};
 var view=$('view'),dlg=$('dlg');
 var db=null,dl=null,groups=[],items=[],costs=[],got={g:false,i:false,c:false};
 var saved={};
-var S={tab:saved.tab||'stock',type:saved.type||'in',lines:saved.lines||[{item:'',qty:'',unit:'kg'}],period:saved.period||'30',search:'',cost:saved.cost||'',busy:false};
+var S={tab:saved.tab||'stock',type:saved.type||'in',lines:saved.lines||[{item:'',qty:'',unit:'kg'}],period:saved.period||'30',search:'',from:0,to:0,cal:false,calHalf:false,calM:null,hist:'all',hq:'',hn:50,cost:saved.cost||'',busy:false};
 var TYPES={in:'Поставка',sale:'Продажа',off:'Списание'};
 
 function esc(s){return String(s==null?'':s).replace(/[&<>"']/g,function(c){return{'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]})}
@@ -92,6 +103,10 @@ function live(){return items.filter(function(i){return !i.hidden}).sort(function
 function byId(list,id){return list.filter(function(x){return x.id===id})[0]}
 function kids(p){return groups.filter(function(g){return (g.parent||null)===p}).sort(function(a,b){return a.name.localeCompare(b.name,'ru')})}
 function path(id){var g=byId(groups,id);if(!g)return'Без группы';var p=g.parent&&byId(groups,g.parent);return p?p.name+' / '+g.name:g.name}
+// поиск: слова в любом порядке, «ё» и «е» одинаковы, название группы тоже подходит
+function norm(t){return String(t).toLowerCase().replace(/ё/g,'е').trim()}
+function match(it,q){var hay=norm(it.name+' '+(byId(groups,it.groupId)?path(it.groupId):''));return norm(q).split(/\s+/).every(function(w){return hay.indexOf(w)>=0})}
+function find(list,q){var n=norm(q);return list.filter(function(i){return match(i,q)}).sort(function(a,b){return (norm(b.name).indexOf(n)===0)-(norm(a.name).indexOf(n)===0)})}
 function cls(it){return it.stock<=0?'zero':(it.min&&it.stock<=it.min?'low':'')}
 var timer;function say(t){$('msg').textContent=t;clearTimeout(timer);timer=setTimeout(function(){$('msg').textContent=''},5000)}
 function fail(e){say(e&&e.name==='QuotaExceededError'?'Память приложения заполнена. Изменение не сохранено.':'Не получилось сохранить. Закройте приложение, откройте снова и повторите.')}
@@ -110,8 +125,8 @@ view.addEventListener('focusout',function(){if(pending)setTimeout(function(){pen
 
 function itemCard(i){return '<button class="item" data-act="edit-item" data-id="'+esc(i.id)+'"><span class="grow"><b>'+esc(i.name)+'</b><br><span class="sub">'+rub(i.price)+' за '+priceFor(i)+'</span></span><span class="qty '+cls(i)+'">'+amt(i,i.stock)+(cls(i)==='low'?'<br><span class="sub low">мало</span>':'')+'</span></button>'}
 function stockList(){
-  var q=S.search.toLowerCase(),all=live();
-  if(q){var f=all.filter(function(i){return i.name.toLowerCase().indexOf(q)>=0});return f.length?f.map(itemCard).join(''):'<p class="sub">Ничего не найдено.</p>'}
+  var q=norm(S.search),all=live();
+  if(q){var f=find(all,q);return f.length?f.map(itemCard).join(''):'<p class="sub">Ничего не найдено.</p>'}
   var h='';
   function block(g,level){
     var own=all.filter(function(i){return i.groupId===g.id}),id=esc(g.id);
@@ -127,12 +142,14 @@ function stockList(){
 }
 function stockView(){return '<h1>Мой склад</h1>'+notices()+'<div class="row"><button class="primary grow" data-act="add-item">+ Товар</button><button class="grow" data-act="add-group">+ Группа</button></div><label for="search">Поиск</label><input id="search" type="search" value="'+esc(S.search)+'" placeholder="Название товара"><div id="list">'+stockList()+'</div>'}
 
-function options(sel){
-  var all=live(),h='<option value="">Выберите товар</option>',ids=groups.map(function(g){return g.id});
-  function og(label,list){if(list.length)h+='<optgroup label="'+esc(label)+'">'+list.map(function(i){return '<option value="'+esc(i.id)+'"'+(i.id===sel?' selected':'')+'>'+esc(i.name)+' · '+amt(i,i.stock)+'</option>'}).join('')+'</optgroup>'}
-  kids(null).forEach(function(g){[g].concat(kids(g.id)).forEach(function(x){og(path(x.id),all.filter(function(i){return i.groupId===x.id}))})});
-  og('Без группы',all.filter(function(i){return ids.indexOf(i.groupId)<0}));
-  return h;
+function pickList(l,n){
+  var f=find(live(),l.q||'');
+  return f.length?f.map(function(i){return '<button data-act="pick" data-n="'+n+'" data-id="'+esc(i.id)+'"><span class="grow"><b>'+esc(i.name)+'</b><br><span class="sub">'+esc(path(i.groupId))+'</span></span><span class="qty '+cls(i)+'">'+amt(i,i.stock)+'</span></button>'}).join(''):'<p class="sub">Ничего не найдено. Проверьте название.</p>';
+}
+function itemBox(l,n){
+  var it=byId(items,l.item);
+  if(it)return '<div class="row"><span class="grow"><b>'+esc(it.name)+'</b><br><span class="sub">'+esc(path(it.groupId))+'</span></span><button class="link" data-act="unpick" data-n="'+n+'">сменить</button></div>';
+  return '<input id="p'+n+'" data-n="'+n+'" data-f="q" type="search" autocomplete="off" placeholder="Начните вводить название товара" aria-label="Поиск товара" value="'+esc(l.q||'')+'"><div class="pick" id="pl'+n+'">'+pickList(l,n)+'</div>';
 }
 function grams(l){var v=num(l.qty),it=byId(items,l.item);if(!(v>0))return 0;if(counted(it))return v===Math.floor(v)?v:0;return Math.round(v*(l.unit==='kg'?1000:1))}
 function unitBox(l,n){var it=byId(items,l.item);if(counted(it))return '<span style="width:80px;text-align:center">'+NAMES[it.kind]+'</span>';return '<select style="width:80px" id="u'+n+'" data-n="'+n+'" data-f="unit" aria-label="Единица"><option value="kg"'+(l.unit==='kg'?' selected':'')+'>кг</option><option value="g"'+(l.unit==='g'?' selected':'')+'>г</option></select>'}
@@ -147,30 +164,56 @@ function costHint(){if(!S.cost.trim())return'Необязательно. Сум�
 function costBox(){return S.type==='in'?'<div class="card" style="margin-top:12px"><label for="cost" style="margin-top:0">Потрачено на поставку, ₽</label><input id="cost" inputmode="decimal" autocomplete="off" placeholder="Например, 20 000" value="'+esc(S.cost)+'"><div class="sub" id="costhint" style="margin-top:6px">'+costHint()+'</div></div>':''}
 function opView(){
   return '<h1>Новая операция</h1><div class="seg">'+Object.keys(TYPES).map(function(k){return '<button data-act="type" data-k="'+k+'" aria-pressed="'+(S.type===k)+'">'+TYPES[k]+'</button>'}).join('')+'</div>'+
-  (live().length?S.lines.map(function(l,n){return '<div class="card"><select id="it'+n+'" data-n="'+n+'" data-f="item" aria-label="Товар">'+options(l.item)+'</select><div class="row" style="margin-top:8px"><input class="grow" style="width:auto" id="q'+n+'" data-n="'+n+'" data-f="qty" inputmode="decimal" placeholder="Сколько" aria-label="Количество" value="'+esc(l.qty)+'">'+unitBox(l,n)+(S.lines.length>1?'<button data-act="drop" data-n="'+n+'" aria-label="Убрать строку">✕</button>':'')+'</div><div class="sub" id="h'+n+'" style="margin-top:6px">'+lineInfo(l)+'</div></div>'}).join('')+
+  (live().length?S.lines.map(function(l,n){return '<div class="card">'+itemBox(l,n)+'<div class="row" style="margin-top:8px"><input class="grow" style="width:auto" id="q'+n+'" data-n="'+n+'" data-f="qty" inputmode="decimal" placeholder="Сколько" aria-label="Количество" value="'+esc(l.qty)+'">'+unitBox(l,n)+(S.lines.length>1?'<button data-act="drop" data-n="'+n+'" aria-label="Убрать строку">✕</button>':'')+'</div><div class="sub" id="h'+n+'" style="margin-top:6px">'+lineInfo(l)+'</div></div>'}).join('')+
   '<button data-act="more">+ Ещё товар</button>'+costBox()+'<p id="total" class="qty">'+(S.type==='sale'?'Итого: '+rub(total()):'')+'</p><button class="primary" style="width:100%" data-act="save-op"'+(S.busy?' disabled':'')+'>'+(S.type==='in'?'Добавить на склад':S.type==='sale'?'Записать продажу':'Списать со склада')+'</button>'
   :'<div class="card">Товаров пока нет. Группы и подгруппы работают как папки, а продавать и принимать можно только товары.<p><button class="primary" data-act="add-item">+ Добавить товар</button></p></div>');
 }
 
 function history(){var out=[];items.forEach(function(i){(i.log||[]).forEach(function(e){out.push({item:i,e:e})})});return out.sort(function(a,b){return b.e.t-a.e.t})}
-function since(){if(S.period==='all')return 0;var d=new Date();d.setHours(0,0,0,0);d.setDate(d.getDate()-(Number(S.period)-1));return d.getTime()}
+var DAY={day:'numeric',month:'short',year:'numeric'};
+function range(){
+  var d=new Date();d.setHours(0,0,0,0);
+  if(S.period==='all')return[0,Infinity];
+  if(S.period==='custom'){var e=new Date(S.to);e.setDate(e.getDate()+1);return[S.from,e.getTime()]}
+  d.setDate(d.getDate()-(Number(S.period)-1));return[d.getTime(),Infinity];
+}
+function within(t){var x=range();return t>=x[0]&&t<x[1]}
+function periodName(){var f=function(t){return new Date(t).toLocaleDateString('ru-RU',DAY)};return S.from===S.to?f(S.from):f(S.from)+' – '+f(S.to)}
+function calBox(){
+  var on=S.period==='custom',h='<button class="calb" data-act="cal" aria-expanded="'+S.cal+'" aria-pressed="'+on+'">📅 '+(on?periodName():'Выбрать дату или период')+'</button>';
+  if(!S.cal)return h;
+  var now=new Date();now.setHours(0,0,0,0);
+  var m=new Date(S.calM||now);m.setDate(1);m.setHours(0,0,0,0);
+  var y=m.getFullYear(),mo=m.getMonth(),n=new Date(y,mo+1,0).getDate(),lead=(m.getDay()+6)%7,last=y===now.getFullYear()&&mo===now.getMonth();
+  h+='<div class="card cal"><div class="row"><button data-act="month" data-k="-1" aria-label="Предыдущий месяц">‹</button><b class="grow" style="text-align:center">'+m.toLocaleDateString('ru-RU',{month:'long'})+' '+y+'</b><button data-act="month" data-k="1" aria-label="Следующий месяц"'+(last?' disabled':'')+'>›</button></div><div class="days" style="margin-top:8px">'+['пн','вт','ср','чт','пт','сб','вс'].map(function(x){return '<span class="sub">'+x+'</span>'}).join('')+new Array(lead+1).join('<span></span>');
+  for(var i=1;i<=n;i++){var t=new Date(y,mo,i).getTime(),c=[];if(on&&(t===S.from||t===S.to))c.push('end');else if(on&&t>S.from&&t<S.to)c.push('in');if(t===now.getTime())c.push('today');
+    h+='<button data-act="day" data-k="'+t+'" class="'+c.join(' ')+'"'+(t>now.getTime()?' disabled':'')+'>'+i+'</button>'}
+  return h+'</div><p class="sub">'+(S.calHalf?'Показан один день. Чтобы получился период, нажмите на второй день.':'Нажмите на день. Для периода нажмите на первый и последний день.')+'</p><button class="primary" style="width:100%" data-act="cal">Готово</button></div>';
+}
 function summary(){
-  var from=since(),rows=items.map(function(i){var r={i:i,in:0,sale:0,off:0,money:0};(i.log||[]).forEach(function(e){if(e.t>=from){r[e.type]+=e.g;if(e.type==='sale')r.money+=e.sum||0}});return r}).filter(function(r){return !r.i.hidden||r.in||r.sale||r.off});
+  var rows=items.map(function(i){var r={i:i,in:0,sale:0,off:0,money:0};(i.log||[]).forEach(function(e){if(within(e.t)){r[e.type]+=e.g;if(e.type==='sale')r.money+=e.sum||0}});return r}).filter(function(r){return !r.i.hidden||r.in||r.sale||r.off});
   return rows.sort(function(a,b){return b.money-a.money||a.i.name.localeCompare(b.i.name,'ru')});
 }
-function costRow(c){return '<div class="card row"><span class="grow"><b>Потрачено на поставку</b><br><span class="sub">'+new Date(c.t).toLocaleString('ru-RU',{day:'numeric',month:'short',hour:'2-digit',minute:'2-digit'})+(c.note?' · '+esc(c.note):'')+'</span></span><span class="qty">'+rub(c.sum)+'</span><button class="link" data-act="edit-cost" data-id="'+esc(c.id)+'">изменить</button></div>'}
+function costRow(c){return '<div class="card row h-in"><span class="grow"><b>Потрачено на поставку</b><br><span class="sub">'+new Date(c.t).toLocaleString('ru-RU',{day:'numeric',month:'short',hour:'2-digit',minute:'2-digit'})+(c.note?' · '+esc(c.note):'')+'</span></span><span class="qty">'+rub(c.sum)+'</span><button class="link" data-act="edit-cost" data-id="'+esc(c.id)+'">изменить</button></div>'}
 function statsView(){
-  var rows=summary(),all=live(),itemOf=function(x){return x.i},P={1:'Сегодня',7:'7 дней',30:'30 дней',all:'Всё время'},from=since();
+  var rows=summary(),all=live(),itemOf=function(x){return x.i},P={1:'Сегодня',7:'7 дней',30:'30 дней',all:'Всё время'};
   var sum=function(a,f){return a.reduce(function(s,x){return s+f(x)},0)};
   var low=all.filter(function(i){return cls(i)});
-  var spentList=costs.filter(function(c){return c.t>=from}),earned=sum(rows,function(r){return r.money}),spent=sum(spentList,function(c){return c.sum||0}),diff=earned-spent;
-  var hist=history().filter(function(h){return h.e.t>=from}).concat(spentList.map(function(c){return{c:c,e:{t:c.t}}})).sort(function(a,b){return b.e.t-a.e.t});
-  return '<h1>Статистика</h1><div class="seg">'+['1','7','30','all'].map(function(k){return '<button data-act="period" data-k="'+k+'" aria-pressed="'+(S.period===k)+'">'+P[k]+'</button>'}).join('')+'</div>'+
+  var spentList=costs.filter(function(c){return within(c.t)}),earned=sum(rows,function(r){return r.money}),spent=sum(spentList,function(c){return c.sum||0}),diff=earned-spent;
+  return '<h1>Статистика</h1><div class="seg">'+['1','7','30','all'].map(function(k){return '<button data-act="period" data-k="'+k+'" aria-pressed="'+(S.period===k)+'">'+P[k]+'</button>'}).join('')+'</div>'+calBox()+
   '<div class="tiles"><div class="card"><span class="sub">Заработано (выручка)</span><b>'+rub(earned)+'</b></div><div class="card"><span class="sub">Потрачено на поставки</span><b>'+(got.c?rub(spent):'…')+'</b></div><div class="card"><span class="sub">Разница</span><b'+(got.c&&diff<0?' class="zero"':'')+'>'+(got.c?rub(diff):'…')+'</b></div></div><p class="sub">Разница = заработано минус потрачено. Если товар куплен, но ещё не продан, она может быть с минусом.</p><div class="tiles"><div class="card"><span class="sub">Продано</span><b>'+totals(rows,itemOf,function(r){return r.sale})+'</b></div><div class="card"><span class="sub">Сейчас на складе</span><b>'+totals(all,function(i){return i},function(i){return i.stock})+'</b></div><div class="card"><span class="sub">Остаток по ценам продажи</span><b>'+rub(sum(all,function(i){return cost(i,i.stock)}))+'</b></div></div>'+
   (low.length?'<h2>Пора заказать</h2><div class="card">'+low.map(function(i){return '<div class="row"><span class="grow">'+esc(i.name)+'</span><span class="qty '+cls(i)+'">'+amt(i,i.stock)+'</span></div>'}).join('')+'</div>':'')+
-  '<h2>По товарам</h2>'+(rows.length?'<div class="card scroll"><table><tr><th>Товар</th><th>Остаток</th><th>Пришло</th><th>Продано</th><th>Списано</th><th>Выручка</th></tr>'+rows.map(function(r){return '<tr><td>'+esc(r.i.name)+(r.i.hidden?' (удалён)':'')+'</td><td>'+amt(r.i,r.i.stock)+'</td><td>'+amt(r.i,r.in)+'</td><td>'+amt(r.i,r.sale)+'</td><td>'+amt(r.i,r.off)+'</td><td>'+rub(r.money)+'</td></tr>'}).join('')+'</table></div>':'<p class="sub">Товаров пока нет.</p>')+
+  '<h2>По товарам</h2>'+(rows.length?'<div class="card scroll"><table><tr><th>Товар</th><th>Остаток сейчас</th><th>Пришло</th><th>Продано</th><th>Списано</th><th>Выручка</th></tr>'+rows.map(function(r){return '<tr><td>'+esc(r.i.name)+(r.i.hidden?' (удалён)':'')+'</td><td>'+amt(r.i,r.i.stock)+'</td><td>'+amt(r.i,r.in)+'</td><td>'+amt(r.i,r.sale)+'</td><td>'+amt(r.i,r.off)+'</td><td>'+rub(r.money)+'</td></tr>'}).join('')+'</table></div>':'<p class="sub">Товаров пока нет.</p>')+
   (dl?'<button data-act="export">Скачать для Excel</button>':'')+backupBox()+
-  '<h2>История</h2>'+(hist.length?hist.slice(0,50).map(function(h){if(h.c)return costRow(h.c);return '<div class="card row"><span class="grow"><b>'+esc(h.item.name)+'</b><br><span class="sub">'+TYPES[h.e.type]+' · '+new Date(h.e.t).toLocaleString('ru-RU',{day:'numeric',month:'short',hour:'2-digit',minute:'2-digit'})+(h.e.type==='sale'?' · '+rub(h.e.sum):'')+'</span></span><span class="qty">'+(h.e.type==='in'?'+':'−')+amt(h.item,h.e.g)+'</span><button class="link danger" data-act="undo" data-id="'+esc(h.item.id)+'" data-e="'+esc(h.e.id)+'">отменить</button></div>'}).join('')+(hist.length>50?'<p class="sub">Показаны последние 50 записей. Все записи есть в файле.</p>':''):'<p class="sub">За этот период операций нет.</p>');
+  '<h2>История</h2><div class="seg">'+[['all','Все'],['sale','Продажи'],['in','Поставки'],['off','Списания']].map(function(x){return '<button class="h-'+x[0]+'" data-act="hist" data-k="'+x[0]+'" aria-pressed="'+(S.hist===x[0])+'">'+x[1]+'</button>'}).join('')+'</div><input id="hq" type="search" autocomplete="off" placeholder="Найти товар в истории" aria-label="Найти товар в истории" value="'+esc(S.hq)+'"><div id="hist" style="margin-top:12px">'+histList()+'</div>';
+}
+function histList(){
+  var q=norm(S.hq);
+  var list=history().filter(function(h){return within(h.e.t)&&(S.hist==='all'||h.e.type===S.hist)&&(!q||match(h.item,q))});
+  if(S.hist==='all'||S.hist==='in')list=list.concat(costs.filter(function(c){return within(c.t)&&(!q||norm(c.note||'').indexOf(q)>=0)}).map(function(c){return{c:c,e:{t:c.t}}}));
+  list.sort(function(a,b){return b.e.t-a.e.t});
+  if(!list.length)return '<p class="sub">'+(q||S.hist!=='all'?'Таких операций за этот период нет.':'За этот период операций нет.')+'</p>';
+  return list.slice(0,S.hn).map(function(h){if(h.c)return costRow(h.c);return '<div class="card row h-'+h.e.type+'"><span class="grow"><b>'+esc(h.item.name)+'</b><br><span class="sub">'+TYPES[h.e.type]+' · '+new Date(h.e.t).toLocaleString('ru-RU',{day:'numeric',month:'short',hour:'2-digit',minute:'2-digit'})+(h.e.type==='sale'?' · '+rub(h.e.sum):'')+'</span></span><span class="qty">'+(h.e.type==='in'?'+':'−')+amt(h.item,h.e.g)+'</span><button class="link danger" data-act="undo" data-id="'+esc(h.item.id)+'" data-e="'+esc(h.e.id)+'">отменить</button></div>'}).join('')+(list.length>S.hn?'<button style="width:100%" data-act="morehist">Показать ещё</button>':'');
 }
 function exportCsv(){
   var cell=function(v){var s=String(v);if(/^[=+\-@]/.test(s)&&!/^-\d+(,\d+)?$/.test(s)&&typeof v==='string')s="'"+s;return '"'+s.replace(/"/g,'""')+'"'};
@@ -178,9 +221,9 @@ function exportCsv(){
   var q=function(i,v){return n(counted(i)?v:v/1000)};
   var rows=[['Остатки'],['Группа','Товар','Остаток','Единица','Цена, ₽','За']];
   live().forEach(function(i){rows.push([path(i.groupId),i.name,q(i,i.stock),NAMES[i.kind]||'кг',n(i.price),priceFor(i)])});
-  rows.push([],['Операции за выбранный период'],['Дата','Операция','Товар','Количество','Единица','Сумма, ₽']);
-  history().filter(function(h){return h.e.t>=since()}).forEach(function(h){rows.push([new Date(h.e.t).toLocaleString('ru-RU'),TYPES[h.e.type],h.item.name,q(h.item,h.e.g),NAMES[h.item.kind]||'кг',h.e.type==='sale'?n(h.e.sum):''])});
-  var sp=costs.filter(function(c){return c.t>=since()}).sort(function(a,b){return b.t-a.t}),spent=sp.reduce(function(s,c){return s+(c.sum||0)},0),earned=summary().reduce(function(s,r){return s+r.money},0);
+  rows.push([],['Операции за выбранный период',S.period==='custom'?periodName():''],['Дата','Операция','Товар','Количество','Единица','Сумма, ₽']);
+  history().filter(function(h){return within(h.e.t)}).forEach(function(h){rows.push([new Date(h.e.t).toLocaleString('ru-RU'),TYPES[h.e.type],h.item.name,q(h.item,h.e.g),NAMES[h.item.kind]||'кг',h.e.type==='sale'?n(h.e.sum):''])});
+  var sp=costs.filter(function(c){return within(c.t)}).sort(function(a,b){return b.t-a.t}),spent=sp.reduce(function(s,c){return s+(c.sum||0)},0),earned=summary().reduce(function(s,r){return s+r.money},0);
   rows.push([],['Траты на поставки за выбранный период'],['Дата','Товары','Сумма, ₽']);
   sp.forEach(function(c){rows.push([new Date(c.t).toLocaleString('ru-RU'),c.note||'',n(c.sum)])});
   rows.push([],['Итог за выбранный период'],['Заработано, ₽',n(earned)],['Потрачено на поставки, ₽',n(spent)],['Разница, ₽',n(earned-spent)]);
@@ -288,10 +331,17 @@ document.addEventListener('click',function(ev){
   else if(a==='edit-item')itemForm(d.id);
   else if(a==='edit-cost')costForm(d.id);
   else if(a==='type'){S.type=d.k;render()}
+  else if(a==='pick'){var ln=S.lines[Number(d.n)];ln.item=d.id;ln.q='';document.activeElement&&document.activeElement.blur();render();$('q'+d.n).focus()}
+  else if(a==='unpick'){S.lines[Number(d.n)].item='';render();$('p'+d.n).focus()}
   else if(a==='more'){S.lines.push({item:'',qty:'',unit:'kg'});render()}
   else if(a==='drop'){S.lines.splice(Number(d.n),1);render()}
   else if(a==='save-op'){if(!S.busy)saveOp()}
-  else if(a==='period'){S.period=d.k;render()}
+  else if(a==='period'){S.period=d.k;S.cal=false;S.calHalf=false;S.hn=50;render()}
+  else if(a==='cal'){S.cal=!S.cal;S.calHalf=false;if(S.cal)S.calM=S.period==='custom'?S.to:Date.now();render()}
+  else if(a==='month'){var cm=new Date(S.calM);cm.setDate(1);cm.setMonth(cm.getMonth()+Number(d.k));S.calM=cm.getTime();render()}
+  else if(a==='day'){var dt=Number(d.k);if(S.calHalf){S.from=Math.min(S.from,dt);S.to=Math.max(S.to,dt);S.calHalf=false}else{S.from=S.to=dt;S.calHalf=true}S.period='custom';S.hn=50;render()}
+  else if(a==='hist'){S.hist=d.k;S.hn=50;render()}
+  else if(a==='morehist'){S.hn+=50;$('hist').innerHTML=histList()}
   else if(a==='export')exportCsv();
   else if(a==='backup')backup();
   else if(a==='restore')$('restore').click();
@@ -300,8 +350,9 @@ document.addEventListener('click',function(ev){
 view.addEventListener('input',function(ev){
   var t=ev.target;
   if(t.id==='cost'){S.cost=t.value;$('costhint').innerHTML=costHint();return}
+  if(t.id==='hq'){S.hq=t.value;S.hn=50;$('hist').innerHTML=histList();return}
   if(t.id==='search'){S.search=t.value;$('list').innerHTML=stockList();return}
-  if(t.dataset.f){var n=Number(t.dataset.n);S.lines[n][t.dataset.f]=t.value;if(t.dataset.f==='item'){render();return}$('h'+n).innerHTML=lineInfo(S.lines[n]);if(S.type==='sale')$('total').textContent='Итого: '+rub(total())}
+  if(t.dataset.f){var n=Number(t.dataset.n);S.lines[n][t.dataset.f]=t.value;if(t.dataset.f==='q'){$('pl'+n).innerHTML=pickList(S.lines[n],n);return}$('h'+n).innerHTML=lineInfo(S.lines[n]);if(S.type==='sale')$('total').textContent='Итого: '+rub(total())}
 });
 
 
