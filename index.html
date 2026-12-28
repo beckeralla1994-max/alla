@@ -89,7 +89,9 @@ var saved={};
 var S={tab:saved.tab||'stock',type:saved.type||'in',lines:saved.lines||[{item:'',qty:'',unit:'kg'}],period:saved.period||'30',search:'',from:0,to:0,cal:false,calHalf:false,calM:null,hist:'all',hq:'',hn:50,cost:saved.cost||'',busy:false};
 var TYPES={in:'Поставка',sale:'Продажа',off:'Списание',ret:'Возврат',mout:'Перенесено в уценку',mins:'Уценено'},PAY={card:'По карте',cash:'Наличными'};
 S.pay='';S.given='';S.sup='in';S.sv={period:'1',from:0,to:0,cal:false,calHalf:false,calM:null,pay:'all',q:'',hn:50};
-var draft={op:[{item:'',qty:'',unit:'kg'}],sup:[{item:'',qty:'',unit:'kg'}]};
+// продают чаще граммами, принимают и списывают килограммами
+function blank(){return{item:'',qty:'',unit:S.type==='sale'?'g':'kg'}}
+var draft={op:[{item:'',qty:'',unit:'g'}],sup:[{item:'',qty:'',unit:'kg'}]};
 Object.defineProperty(S,'lines',{get:function(){return draft[S.tab==='sup'?'sup':'op']},set:function(v){draft[S.tab==='sup'?'sup':'op']=v}});
 Object.defineProperty(S,'type',{get:function(){return S.tab==='sup'?S.sup:'sale'}});
 
@@ -403,7 +405,7 @@ async function saveOp(){
     if(type==='sale'&&done.length)S.given='';
     S.lines=S.lines.filter(function(l){return l.item&&done.indexOf(l.item)<0});
     if(!S.lines.length){
-      S.lines=[{item:'',qty:'',unit:'kg'}];S.pay='';var costOk=true;
+      S.lines=[blank()];S.pay='';var costOk=true;
       if(paid){
         try{await db.collection('costs').doc().set({t:Date.now(),sum:paid,note:done.map(function(x){var i=byId(items,x);return i?i.name:''}).filter(Boolean).join(', ').slice(0,300)});S.cost=''}
         catch(e){costOk=false}
@@ -412,7 +414,7 @@ async function saveOp(){
       else if(!done.length)say('Трата '+rub(paid)+' записана.');
       else say(TYPES[type]+' записана. Остатки обновлены.'+(paid?' Потрачено '+rub(paid)+'.':'')+(back>0?' Сдача '+rub(back)+'.':''));
     }
-  }catch(e){if(type==='sale'&&done.length)S.given='';S.lines=S.lines.filter(function(l){return done.indexOf(l.item)<0});if(!S.lines.length)S.lines=[{item:'',qty:'',unit:'kg'}];fail(e)}
+  }catch(e){if(type==='sale'&&done.length)S.given='';S.lines=S.lines.filter(function(l){return done.indexOf(l.item)<0});if(!S.lines.length)S.lines=[blank()];fail(e)}
   S.busy=false;render();
   if(type==='off'&&done.length===Object.keys(need).length)say('Списано. Остатки обновлены.');
 }
@@ -449,7 +451,7 @@ document.addEventListener('click',function(ev){
   else if(a==='pay'){S.pay=d.k;render()}
   else if(a==='pick'){var ln=S.lines[Number(d.n)];ln.item=d.id;ln.q='';ln.sum='';document.activeElement&&document.activeElement.blur();render();$('q'+d.n).focus()}
   else if(a==='unpick'){S.lines[Number(d.n)].item='';render();$('p'+d.n).focus()}
-  else if(a==='more'){S.lines.push({item:'',qty:'',unit:'kg'});render()}
+  else if(a==='more'){S.lines.push(blank());render()}
   else if(a==='drop'){S.lines.splice(Number(d.n),1);render()}
   else if(a==='save-op'){if(!S.busy)saveOp()}
   else if(a==='period'){o.period=d.k;o.cal=false;o.calHalf=false;o.hn=50;render()}
@@ -525,7 +527,7 @@ $('restore').onchange=function(){
     var n=Object.keys(b.data.items).filter(function(k){return !b.data.items[k].hidden}).length;
     dlg.innerHTML='<h2 style="margin-top:0">Восстановить из копии?</h2><p>Копия от '+new Date(b.saved).toLocaleString('ru-RU',{dateStyle:'medium',timeStyle:'short'})+', товаров: '+n+'.</p><p>Всё, что сейчас есть в приложении, заменится данными из копии.</p><div class="row"><button class="primary grow" id="yes">Заменить</button><button id="no">Отмена</button></div>';
     $('no').onclick=function(){dlg.close()};
-    $('yes').onclick=function(){try{localStorage.setItem(KEY,JSON.stringify(b.data));db=local;publish(load());S.lines=[{item:'',qty:'',unit:'kg'}];S.tab='stock';render();say('Данные восстановлены.')}catch(e){fail(e)}dlg.close()};
+    $('yes').onclick=function(){try{localStorage.setItem(KEY,JSON.stringify(b.data));db=local;publish(load());draft={op:[{item:'',qty:'',unit:'g'}],sup:[{item:'',qty:'',unit:'kg'}]};S.tab='stock';render();say('Данные восстановлены.')}catch(e){fail(e)}dlg.close()};
     dlg.showModal();
   }).catch(function(){inp.value='';say('Файл не открылся.')});
 };
