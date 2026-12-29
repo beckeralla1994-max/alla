@@ -125,7 +125,7 @@ var db=null,dl=null,groups=[],items=[],costs=[],got={g:false,i:false,c:false};
 var saved={};
 var S={tab:saved.tab||'stock',type:saved.type||'in',lines:saved.lines||[{item:'',qty:'',unit:'kg'}],period:saved.period||'30',search:'',from:0,to:0,cal:false,calHalf:false,calM:null,hist:'all',hq:'',hn:50,cost:saved.cost||'',busy:false};
 var TYPES={in:'Поставка',sale:'Продажа',off:'Списание',ret:'Возврат',mout:'Перенесено в уценку',mins:'Уценено'},PAY={card:'По карте',cash:'Наличными'};
-S.pay='';S.given='';S.cut='';S.cutu='pct';S.sup='in';S.sv={period:'1',from:0,to:0,cal:false,calHalf:false,calM:null,pay:'all',q:'',hn:50};
+S.pay='';S.given='';S.cut='';S.cut='';S.cutu='pct';S.cutOn=false;S.sup='in';S.sv={period:'1',from:0,to:0,cal:false,calHalf:false,calM:null,pay:'all',q:'',hn:50};
 // продают чаще граммами, принимают и списывают килограммами
 function blank(){return{item:'',qty:'',unit:S.type==='sale'?'g':'kg'}}
 var draft={op:[{item:'',qty:'',unit:'g'}],sup:[{item:'',qty:'',unit:'kg'}]};
@@ -227,12 +227,12 @@ function cutSum(sub){
   var v=money(S.cut);return v>=0&&!(sub>0&&v>sub)?v:NaN;
 }
 function cutHint(){
-  if(!S.cut.trim())return'Необязательно. Впишите скидку, и итог пересчитается сам.';
+  if(!S.cut.trim())return'Впишите скидку, и итог пересчитается сам.';
   var sub=subtotal(),c=cutSum(sub);
   if(isNaN(c))return'<span class="zero">'+(S.cutu==='pct'?'Введите процент от 0 до 100':money(S.cut)>=0?'Скидка больше суммы покупки':'Введите скидку числом, например 50')+'</span>';
   return sub>0?'Без скидки '+rub(sub)+' · скидка '+rub(c):'Сначала укажите товар и количество.';
 }
-function cutBox(){return S.type==='sale'?'<div class="card" style="margin-top:14px"><label for="cut" style="margin-top:0">Скидка</label><div class="row"><input class="grow" style="width:auto" id="cut" inputmode="decimal" autocomplete="off" placeholder="Например, 10" value="'+esc(S.cut)+'"><select style="width:80px" id="cutu" aria-label="Скидка в рублях или процентах"><option value="pct"'+(S.cutu==='pct'?' selected':'')+'>%</option><option value="rub"'+(S.cutu==='rub'?' selected':'')+'>₽</option></select></div><div class="sub" id="cuthint" style="margin-top:8px">'+cutHint()+'</div></div>':''}
+function cutBox(){return S.type==='sale'&&S.cutOn?'<div class="card" style="margin-top:14px"><div class="row"><label for="cut" class="grow" style="margin:0">Скидка</label><button class="link" style="margin:-6px -8px -2px 0" data-act="cutoff">убрать</button></div><div class="row"><input class="grow" style="width:auto" id="cut" inputmode="decimal" autocomplete="off" placeholder="Например, 10" value="'+esc(S.cut)+'"><select style="width:80px" id="cutu" aria-label="Скидка в рублях или процентах"><option value="pct"'+(S.cutu==='pct'?' selected':'')+'>%</option><option value="rub"'+(S.cutu==='rub'?' selected':'')+'>₽</option></select></div><div class="sub" id="cuthint" style="margin-top:8px">'+cutHint()+'</div></div>':''}
 function cutNote(e){return e.type==='sale'&&e.cut>0?' · скидка '+rub(e.cut):''}
 function sums2(){$('total').textContent='Итого: '+rub(total());if($('cuthint'))$('cuthint').innerHTML=cutHint();if($('change'))$('change').innerHTML=changeText()}
 function total(){var t=subtotal();return Math.round((t-(cutSum(t)||0))*100)/100}
@@ -252,7 +252,7 @@ function opView(){return formView()+(S.tab==='op'?salesView():'')}
 function formView(){
   return (S.tab==='op'?'<h1>Новая продажа</h1>':'<h1>Поставки и списания</h1><div class="seg">'+['in','off'].map(function(k){return '<button data-act="type" data-k="'+k+'" aria-pressed="'+(S.type===k)+'">'+TYPES[k]+'</button>'}).join('')+'</div>')+
   (live().length?S.lines.map(function(l,n){return '<div class="card">'+itemBox(l,n)+'<div class="row" style="margin-top:8px"><input class="grow" style="width:auto" id="q'+n+'" data-n="'+n+'" data-f="qty" inputmode="decimal" placeholder="Сколько" aria-label="Количество" value="'+esc(l.qty)+'">'+unitBox(l,n)+(S.lines.length>1?'<button data-act="drop" data-n="'+n+'" aria-label="Убрать строку">✕</button>':'')+'</div>'+(S.type==='sale'&&byId(items,l.item)&&free(byId(items,l.item))?'<label for="sum'+n+'" id="sl'+n+'">'+sumLabel(l,byId(items,l.item))+'</label><input id="sum'+n+'" data-n="'+n+'" data-f="sum" inputmode="decimal" autocomplete="off" placeholder="Впишите сами, например 15" value="'+esc(l.sum||'')+'">':'')+'<div class="sub" id="h'+n+'" style="margin-top:6px">'+lineInfo(l)+'</div></div>'}).join('')+
-  '<button data-act="more">+ Ещё товар</button>'+costBox()+cutBox()+(S.type==='sale'?'<h3 id="payh">Как оплатили</h3><div class="seg" role="group" aria-labelledby="payh" style="margin-bottom:0">'+payBtns('pay',S.pay)+'</div>':'')+'<p id="total" class="qty">'+(S.type==='sale'?'Итого: '+rub(total()):'')+'</p>'+cashBox()+'<button class="primary" style="width:100%" data-act="save-op"'+(S.busy?' disabled':'')+'>'+(S.type==='in'?'Добавить на склад':S.type==='sale'?'Записать продажу':'Списать со склада')+'</button>'
+  '<div class="row"><button data-act="more">+ Ещё товар</button>'+(S.type==='sale'&&!S.cutOn?'<button data-act="cuton">+ Скидка</button>':'')+'</div>'+costBox()+cutBox()+(S.type==='sale'?'<h3 id="payh">Как оплатили</h3><div class="seg" role="group" aria-labelledby="payh" style="margin-bottom:0">'+payBtns('pay',S.pay)+'</div>':'')+'<p id="total" class="qty">'+(S.type==='sale'?'Итого: '+rub(total()):'')+'</p>'+cashBox()+'<button class="primary" style="width:100%" data-act="save-op"'+(S.busy?' disabled':'')+'>'+(S.type==='in'?'Добавить на склад':S.type==='sale'?'Записать продажу':'Списать со склада')+'</button>'
   :'<div class="card">Товаров пока нет. Группы и подгруппы работают как папки, а продавать и принимать можно только товары.<p><button class="primary" data-act="add-item">+ Добавить товар</button></p></div>');
 }
 
@@ -465,7 +465,7 @@ async function saveOp(){
   }
   var pay=S.pay,back=type==='sale'&&pay==='cash'?changeDue():NaN;S.busy=true;render();var done=[];
   // если записалась только часть товаров, рублёвая скидка остаётся на остальные
-  function cutRest(){if(done.length===ids.length){S.cut='';S.cutu='pct'}else if(S.cutu==='rub'&&S.cut.trim())S.cut=String(Math.round((cutAll-cutUsed)*100)/100).replace('.',',')}
+  function cutRest(){if(done.length===ids.length){S.cut='';S.cutu='pct';S.cutOn=false}else if(S.cutu==='rub'&&S.cut.trim())S.cut=String(Math.round((cutAll-cutUsed)*100)/100).replace('.',',')}
   try{
     for(var id in need){
       var ref=db.doc('items/'+id),snap=await ref.get();if(!snap.exists)throw{};
@@ -527,6 +527,8 @@ document.addEventListener('click',function(ev){
   else if(a==='pay'){S.pay=d.k;render()}
   else if(a==='pick'){var ln=S.lines[Number(d.n)];ln.item=d.id;ln.q='';ln.sum='';document.activeElement&&document.activeElement.blur();render();$('q'+d.n).focus()}
   else if(a==='unpick'){S.lines[Number(d.n)].item='';render();$('p'+d.n).focus()}
+  else if(a==='cuton'){S.cutOn=true;render();$('cut').focus()}
+  else if(a==='cutoff'){S.cutOn=false;S.cut='';S.cutu='pct';render()}
   else if(a==='more'){S.lines.push(blank());render()}
   else if(a==='drop'){S.lines.splice(Number(d.n),1);render()}
   else if(a==='save-op'){if(!S.busy)saveOp()}
